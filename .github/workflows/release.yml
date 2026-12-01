@@ -159,7 +159,8 @@ jobs:
             "https://www.googleapis.com/chromewebstore/v1.1/items/$EXTENSION_ID/publish"
 
       # Needs the secrets AMO_JWT_ISSUER and AMO_JWT_SECRET (addons.mozilla.org → Tools → Manage API
-      # keys). The first version of the add-on is submitted by hand; later ones follow from here.
+      # keys). The add-on is listed at addons.mozilla.org/firefox/addon/readme-studio; every release
+      # after the first (submitted by hand) is published from here.
       # The code is bundled and minified, so Mozilla's reviewers get the source of the release tag
       # with every version; apps/extension/README.md in it says how to build the add-on.
       - name: Publish to Firefox Add-ons
