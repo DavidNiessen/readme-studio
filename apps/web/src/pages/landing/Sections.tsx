@@ -1,7 +1,7 @@
 import { getWidget, widgetList } from "@readme-studio/core";
 import { ArrowRight, BookOpen, Check, CircleDot, Code2, GitPullRequest, Pencil, Play, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { CHROME_STORE_URL, extensionStore } from "../../components/InstallExtension";
+import { CHROME_STORE_URL, extensionStore, FIREFOX_ADDON_URL } from "../../components/InstallExtension";
 import { WidgetImage } from "../../components/WidgetImage";
 import { cn } from "../../components/ui";
 import { href } from "../../lib/router";
@@ -214,7 +214,25 @@ export function ExtensionScene() {
             How it works
           </a>
         </div>
-        <p className="lp-ext__note">Firefox: in review at Firefox Add-ons.</p>
+        <p className="lp-ext__note">
+          {store?.browser === "Firefox" ? (
+            <>
+              Also in the{" "}
+              <a href={CHROME_STORE_URL} target="_blank" rel="noopener">
+                Chrome Web Store
+              </a>{" "}
+              for Chrome, Edge, Brave, Opera and Arc.
+            </>
+          ) : (
+            <>
+              Also on{" "}
+              <a href={FIREFOX_ADDON_URL} target="_blank" rel="noopener">
+                Firefox Add-ons
+              </a>
+              .
+            </>
+          )}
+        </p>
       </div>
       <div className={cn("lp-gh", open && "is-open")}>
         <div className="lp-gh__head">

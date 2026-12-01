@@ -30,7 +30,7 @@ import { WidgetImage } from "../components/WidgetImage";
 import { CodeBlock, ColorInput } from "../components/ui";
 import { renderBlock, useFontsReady } from "../lib/render";
 import { href, useRoute } from "../lib/router";
-import { CHROME_STORE_URL } from "../components/InstallExtension";
+import { CHROME_STORE_URL, FIREFOX_ADDON_URL } from "../components/InstallExtension";
 
 // ================================================================ navigation model
 
@@ -1580,13 +1580,13 @@ function ExtensionGuide() {
           <b>Chrome, Edge, Brave, Opera and Arc:</b> install it from the <Ext to={CHROME_STORE_URL}>Chrome Web Store</Ext>.
         </li>
         <li>
-          <b>Firefox:</b> the add-on is in review at Firefox Add-ons. Until it is listed, download <code>readme-studio-firefox-*.zip</code> from the latest{" "}
-          <Ext to="https://github.com/DavidNiessen/readme-studio/releases/latest">release</Ext>, open <code>about:debugging#/runtime/this-firefox</code> and choose{" "}
-          <b>Load Temporary Add-on</b> with the zip. Firefox asks once for access to GitHub; the options page has the button.
+          <b>Firefox:</b> install it from <Ext to={FIREFOX_ADDON_URL}>Firefox Add-ons</Ext>. Firefox asks once for access to GitHub; the options page has the
+          button.
         </li>
       </ul>
       <p>
-        Every release also carries <code>readme-studio-chrome-*.zip</code>, to load unpacked from <code>chrome://extensions</code> with Developer mode on.
+        Every release also carries <code>readme-studio-chrome-*.zip</code>, to load unpacked from <code>chrome://extensions</code> with Developer mode on, and{" "}
+        <code>readme-studio-firefox-*.zip</code>, to load as a temporary add-on from <code>about:debugging#/runtime/this-firefox</code>.
       </p>
 
       <Heading id="saving">Saving back to GitHub</Heading>
