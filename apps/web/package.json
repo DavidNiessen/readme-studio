@@ -19,8 +19,8 @@
     "@readme-studio/core": "*",
     "dompurify": "3.5.0",
     "fflate": "0.8.3",
-    "lucide-react": "1.81.0",
-    "marked": "18.3.0",
+    "lucide-react": "1.84.0",
+    "marked": "18.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "turndown": "7.2.5",
@@ -31,9 +31,9 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/turndown": "5.0.6",
-    "@vitejs/plugin-react": "5.2.0",
+    "@vitejs/plugin-react": "6.3.0",
     "jsdom": "31.0.1",
-    "vite": "7.3.8"
+    "vite": "8.4.0"
   },
   "exports": {
     "./studio": "./src/studio/Studio.tsx",
