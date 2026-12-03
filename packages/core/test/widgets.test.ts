@@ -139,3 +139,20 @@ describe("presets render", () => {
     }
   });
 });
+
+describe("gif frames", () => {
+  beforeAll(async () => {
+    await loadAllFonts();
+  });
+
+  it("draw transparent cards in the page colour, since GIF has no partial transparency", () => {
+    const config = normalizeConfig({ theme: { preset: "crimson", surface: false }, layout: [{ blocks: [{ type: "skyline", id: "sky" }] }] }).config;
+    for (const mode of MODES) {
+      const ctx = createCtx(config, mockData(DATE, "octocat"), mode, { date: DATE, run: "7" });
+      const [part] = blockParts(config.layout[0].blocks[0], ctx);
+      expect(renderPart(part, ctx), mode).toMatch(/<rect [^>]*fill="none"/);
+      for (const f of renderFrames(part, ctx).frames) expect(f.svg, mode).toMatch(new RegExp(`<rect [^>]*fill="${ctx.theme.bg}"`));
+    }
+  });
+});
+

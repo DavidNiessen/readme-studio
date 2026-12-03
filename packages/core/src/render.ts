@@ -161,8 +161,19 @@ export function renderPart(part: PartMeta, ctx: Ctx): string {
   }
 }
 
+/**
+ * GIF transparency is all or nothing, so transparent cards (`surface: false`) would lose their
+ * anti-aliasing (text edges cut at 50% alpha, light text unreadable on a light page) and, since
+ * unchanged pixels are transparent too, anything that moves away from a bare pixel would leave a
+ * trail. GIF frames therefore draw the card in the page colour, which looks the same on GitHub.
+ */
+function gifCtx(ctx: Ctx): Ctx {
+  return ctx.theme.surface ? ctx : { ...ctx, theme: { ...ctx.theme, surface: true, card: ctx.theme.bg } };
+}
+
 /** Frames for GIF widgets; falls back to a single static frame. */
-export function renderFrames(part: PartMeta, ctx: Ctx): GifFrames {
+export function renderFrames(part: PartMeta, base: Ctx): GifFrames {
+  const ctx = gifCtx(base);
   const o = resolveMedia({ ...part.def.defaults, ...part.block.options }, ctx.media ?? {});
   if (part.def.frames) {
     try {

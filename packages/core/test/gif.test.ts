@@ -89,3 +89,42 @@ describe("frame cropping", () => {
     ]);
   });
 });
+
+describe("moving transparency", () => {
+  /** Disposal method and image descriptor (left, top, width, height) of every frame. */
+  function frames(gif: Uint8Array): { disposal: number; box: number[] }[] {
+    const out: { disposal: number; box: number[] }[] = [];
+    for (let i = 0; i < gif.length - 9; i++) {
+      if (gif[i] !== 0x2c || gif[i - 1] !== 0 || gif[i - 8] !== 0x21) continue;
+      const word = (o: number) => gif[i + o] | (gif[i + o + 1] << 8);
+      out.push({ disposal: (gif[i - 5] >> 2) & 7, box: [word(1), word(3), word(5), word(7)] });
+    }
+    return out;
+  }
+  // a 4×4 opaque square on a transparent 12×12 frame, at x
+  const square = (x: number) => {
+    const px = new Uint8Array(12 * 12 * 4);
+    for (let y = 4; y < 8; y++) for (let c = x; c < x + 4; c++) px.set([230, 40, 40, 255], (y * 12 + c) * 4);
+    return { rgba: px, delay: 50 };
+  };
+
+  it("clears and stores whole frames when the transparent area moves", () => {
+    // with "keep previous", the pixels the square leaves would stay red: a trail
+    const f = frames(encodeGif(12, 12, [square(0), square(6)]));
+    expect(f.map((x) => x.disposal)).toEqual([2, 2]);
+    expect(f.map((x) => x.box)).toEqual([
+      [0, 0, 12, 12],
+      [0, 0, 12, 12],
+    ]);
+  });
+
+  it("keeps cropped frames when the transparent area stays put", () => {
+    const a = square(0);
+    const b = square(0);
+    // two pixels wide: the palette is sampled from every other pixel
+    b.rgba.set([40, 230, 40, 255, 40, 230, 40, 255], (5 * 12 + 1) * 4);
+    const f = frames(encodeGif(12, 12, [a, b]));
+    expect(f.map((x) => x.disposal)).toEqual([1, 1]);
+    expect(f[1].box).toEqual([1, 5, 2, 1]);
+  });
+});
