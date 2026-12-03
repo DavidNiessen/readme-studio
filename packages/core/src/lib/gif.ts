@@ -2,8 +2,10 @@
  * A small, dependency-free animated GIF89a encoder:
  * median-cut palette over all frames, cached nearest-colour mapping,
  * transparent pixels (alpha < 50%) and unchanged pixels share palette
- * index 0, and LZW compression. Pixels that are transparent in one frame
- * must stay transparent in all frames (e.g. rounded card corners).
+ * index 0, and LZW compression. When the transparent area differs between
+ * frames, "unchanged" can't share index 0 with "transparent" (a pixel that
+ * turns transparent would keep its old colour), so every frame is stored
+ * whole and cleared before the next.
  */
 
 export interface Frame {
@@ -158,7 +160,6 @@ class Bytes {
   }
 }
 
-/** Encode RGBA frames into a looping animated GIF. */
 /** The smallest rectangle holding every changed pixel (a 1×1 corner when nothing changed). */
 function changedBox(idx: Uint8Array, width: number, height: number): { x: number; y: number; w: number; h: number } {
   let x0 = width;
@@ -186,6 +187,15 @@ function crop(idx: Uint8Array, width: number, b: { x: number; y: number; w: numb
   return out;
 }
 
+/** Whether every frame is transparent (alpha < 50%) in exactly the same pixels. */
+function sameTransparency(frames: Frame[], count: number): boolean {
+  const first = frames[0]?.rgba;
+  if (!first) return true;
+  for (const f of frames.slice(1)) for (let p = 0, i = 3; p < count; p++, i += 4) if (first[i] < 128 !== f.rgba[i] < 128) return false;
+  return true;
+}
+
+/** Encode RGBA frames into a looping animated GIF. */
 export function encodeGif(width: number, height: number, frames: Frame[]): Uint8Array {
   // histogram over a sample of every frame
   const hist = new Map<number, Bucket>();
@@ -239,6 +249,7 @@ export function encodeGif(width: number, height: number, frames: Frame[]): Uint8
   out.bytes([0x21, 0xff, 0x0b]);
   out.str("NETSCAPE2.0");
   out.bytes([3, 1, 0, 0, 0]);
+  const steady = sameTransparency(frames, width * height);
   let prev: Uint8Array | null = null;
   for (const f of frames) {
     const idx = new Uint8Array(width * height);
@@ -250,8 +261,9 @@ export function encodeGif(width: number, height: number, frames: Frame[]): Uint8
     for (let p = 0; p < idx.length; p++) full[p] = idx[p] === 0 && prev ? prev[p] : idx[p];
     // only the rectangle that changed is stored: titles, legends and margins stay as they were
     const box = prev ? changedBox(idx, width, height) : { x: 0, y: 0, w: width, h: height };
-    // graphic control: disposal 1 (keep), transparent index 0
-    out.bytes([0x21, 0xf9, 4, 0x05]);
+    // graphic control, transparent index 0: disposal 1 (keep) builds on the previous frame,
+    // disposal 2 (clear) when the transparent area moves and every frame is stored whole
+    out.bytes([0x21, 0xf9, 4, steady ? 0x05 : 0x09]);
     out.word(Math.round(f.delay / 10));
     out.byte(0);
     out.byte(0);
@@ -263,7 +275,7 @@ export function encodeGif(width: number, height: number, frames: Frame[]): Uint8
     out.byte(0);
     out.byte(8);
     out.blocks(lzw(crop(idx, width, box), 8));
-    prev = full;
+    prev = steady ? full : null;
   }
   out.byte(0x3b);
   return out.bytesOut();
