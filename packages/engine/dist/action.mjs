@@ -12535,7 +12535,11 @@ function renderPart(part, ctx) {
     return errorCard(ctx, part.def.title, e);
   }
 }
-function renderFrames(part, ctx) {
+function gifCtx(ctx) {
+  return ctx.theme.surface ? ctx : { ...ctx, theme: { ...ctx.theme, surface: true, card: ctx.theme.bg } };
+}
+function renderFrames(part, base) {
+  const ctx = gifCtx(base);
   const o = resolveMedia({ ...part.def.defaults, ...part.block.options }, ctx.media ?? {});
   if (part.def.frames) {
     try {
@@ -12773,6 +12777,12 @@ function crop(idx, width, b) {
   for (let y = 0; y < b.h; y++) out.set(idx.subarray((b.y + y) * width + b.x, (b.y + y) * width + b.x + b.w), y * b.w);
   return out;
 }
+function sameTransparency(frames, count) {
+  const first = frames[0]?.rgba;
+  if (!first) return true;
+  for (const f2 of frames.slice(1)) for (let p = 0, i = 3; p < count; p++, i += 4) if (first[i] < 128 !== f2.rgba[i] < 128) return false;
+  return true;
+}
 function encodeGif(width, height, frames) {
   const hist = /* @__PURE__ */ new Map();
   for (const f2 of frames) {
@@ -12823,6 +12833,7 @@ function encodeGif(width, height, frames) {
   out.bytes([33, 255, 11]);
   out.str("NETSCAPE2.0");
   out.bytes([3, 1, 0, 0, 0]);
+  const steady = sameTransparency(frames, width * height);
   let prev = null;
   for (const f2 of frames) {
     const idx = new Uint8Array(width * height);
@@ -12833,7 +12844,7 @@ function encodeGif(width, height, frames) {
     const full = new Uint8Array(idx.length);
     for (let p = 0; p < idx.length; p++) full[p] = idx[p] === 0 && prev ? prev[p] : idx[p];
     const box = prev ? changedBox(idx, width, height) : { x: 0, y: 0, w: width, h: height };
-    out.bytes([33, 249, 4, 5]);
+    out.bytes([33, 249, 4, steady ? 5 : 9]);
     out.word(Math.round(f2.delay / 10));
     out.byte(0);
     out.byte(0);
@@ -12845,7 +12856,7 @@ function encodeGif(width, height, frames) {
     out.byte(0);
     out.byte(8);
     out.blocks(lzw(crop(idx, width, box), 8));
-    prev = full;
+    prev = steady ? full : null;
   }
   out.byte(59);
   return out.bytesOut();
